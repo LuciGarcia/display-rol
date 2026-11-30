@@ -29,6 +29,10 @@ export const BOARD = {
 export const BUILDING = {
   wall: 0x2b3446,
   wallThickness: 6,
+  wallHeight: 8, // altura aparente: cuánto se ve la cara frontal del muro
+  wallFace: 0x1a2130,
+  wallHighlight: 0x4d5a75,
+  doorLeaf: 0xb9874a,
   circulationFloor: 0xaab4c3,
   circulationLine: 0x8f9bb0,
   doorJamb: 0xe0a030,
