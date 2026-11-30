@@ -6,8 +6,8 @@ import {
   hashString,
   resolveAreaVisual,
 } from "../visual/semantics";
-import { INK, METRICS, TONES, mix } from "../visual/theme";
-import { drawFlood, drawHazard } from "./areaDecor";
+import { BUILDING, INK, METRICS, TONES, mix } from "../visual/theme";
+import { drawAmbientOcclusion, drawFlood, drawHazard } from "./areaDecor";
 import { createFloorSprite } from "./floorMaterials";
 import { drawPill, makeText } from "./PixiText";
 
@@ -19,7 +19,7 @@ export interface AreaLayoutBounds {
 }
 
 export class PixiAreaRenderer {
-  // Composición por capas: suelo (textura) → acento → ambiente → cabecera → selección.
+  // Composición por capas: suelo (textura) → oclusión ambiental → acento → ambiente → cabecera → selección.
   // El área es solo suelo: los muros, las puertas y la sombra los dibuja PixiBuildingRenderer.
   // Todo se deriva de area.type y area.state; nada depende de ids ni nombres.
   public static renderArea(
@@ -55,15 +55,24 @@ export class PixiAreaRenderer {
       height,
       hashString(`${bounds.x}:${bounds.y}`),
     );
-    const shape = new Graphics();
     if (floor) {
       container.addChild(floor);
     } else {
-      shape.rect(0, 0, width, height);
-      shape.fill({ color: floorColor });
+      const flat = new Graphics();
+      flat.rect(0, 0, width, height);
+      flat.fill({ color: floorColor });
+      container.addChild(flat);
     }
+
+    // Profundidad: sombra suave contra los muros (entre el suelo y la franja de acento)
+    const depth = new Graphics();
+    drawAmbientOcclusion(depth, width, height, inset);
+    container.addChild(depth);
+
+    const shape = new Graphics();
     // Franja de acento: identifica el tipo de área sin necesitar una "tarjeta"
-    shape.rect(inset, inset, innerW, 3);
+    // Debajo de la cara frontal del muro norte (altura aparente), si no queda tapada
+    shape.rect(inset, inset + BUILDING.wallHeight - 3, innerW, 3);
     shape.fill({ color: palette.accent, alpha: 0.9 });
     container.addChild(shape);
 

@@ -1,9 +1,31 @@
 import type { Graphics } from "pixi.js";
-import { ENV } from "../visual/theme";
+import { ENV, INK } from "../visual/theme";
 import { seededRandom } from "../visual/random";
 
 // Decoración procedural reutilizable. Todo se compone por patrones y superposiciones genéricas:
 // ningún tipo de escenario tiene su propio dibujo.
+
+const AO_BANDS = 6;
+const AO_BAND_WIDTH = 5;
+
+// Oclusión ambiental: el suelo se oscurece cerca de los muros (bandas concéntricas que se
+// desvanecen hacia el centro). Da profundidad sin filtros ni texturas: solo trazos con alfa.
+export function drawAmbientOcclusion(
+  g: Graphics,
+  width: number,
+  height: number,
+  inset: number,
+): void {
+  for (let i = 0; i < AO_BANDS; i++) {
+    const offset = inset + i * AO_BAND_WIDTH + AO_BAND_WIDTH / 2;
+    g.rect(offset, offset, width - 2 * offset, height - 2 * offset);
+    g.stroke({
+      color: INK.shadow,
+      width: AO_BAND_WIDTH,
+      alpha: 0.11 * (1 - i / AO_BANDS),
+    });
+  }
+}
 
 // Franja de peligro (diagonales) y grietas deterministas: la misma geometría produce el mismo dibujo.
 export function drawHazard(
