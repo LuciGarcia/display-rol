@@ -138,6 +138,7 @@ export class PixiWorldRenderer {
       PixiBuildingRenderer.renderWalls(
         layout.walls ?? [],
         layout.openings ?? [],
+        layout.areas,
       ),
     );
   }
