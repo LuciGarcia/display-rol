@@ -79,7 +79,7 @@ describe("BuildingLayoutEngine", () => {
     });
   }
 
-  it("muchas entidades: crece el alto y los slots quedan dentro", () => {
+  it("muchas entidades: los slots quedan dentro del área", () => {
     const l = engine.compute(makeWorld(4, () => 30));
     assert.deepEqual(validateLayout(l), []);
   });

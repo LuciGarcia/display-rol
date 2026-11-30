@@ -1,7 +1,12 @@
-import { Application } from "pixi.js";
+import { Application, Container } from "pixi.js";
 import { World } from "../../domain/world/world";
-import type { LayoutResult } from "../../engine/layout/types";
-import { PixiWorldContainer } from "./PixiWorldContainer";
+import type { Entity } from "../../domain/world/entity";
+import type { RoleInstance } from "../../domain/roles/role";
+import type {
+  AreaLayout,
+  LayoutResult,
+  SlotLayout,
+} from "../../engine/layout/types";
 import { PixiAreaRenderer } from "./PixiAreaRenderer";
 import { PixiEntityRenderer } from "./PixiEntityRenderer";
 import { PixiRoleRenderer } from "./PixiRoleRenderer";
@@ -13,6 +18,10 @@ import {
 import { PixiBoardRenderer } from "./PixiBoardRenderer";
 import { PixiBuildingRenderer } from "./PixiBuildingRenderer";
 import { BOARD } from "../visual/theme";
+
+function destroyChildren(layer: Container): void {
+  layer.removeChildren().forEach((child) => child.destroy({ children: true }));
+}
 
 function need<T>(map: Map<string, T>, id: string, label: string): T {
   const value = map.get(id);
@@ -26,13 +35,19 @@ function need<T>(map: Map<string, T>, id: string, label: string): T {
 
 export class PixiWorldRenderer {
   private app: Application | null = null;
-  private worldContainer: PixiWorldContainer;
+  private worldContainer = new Container();
+  // Capa estática (tablero, suelo, áreas, muros): solo se redibuja si cambia su contenido.
+  private staticLayer = new Container();
+  private staticKey = "";
+  // Capa de entidades y roles: se reconcilia por id, solo se reconstruye lo que cambió.
+  private actorLayer = new Container();
+  private actors = new Map<string, { key: string; view: Container }>();
   private camera: PixiCamera | null = null;
   private selectedAreaId: string | null = null;
   private onAreaSelectedCallback?: (areaId: string) => void;
 
   constructor() {
-    this.worldContainer = new PixiWorldContainer();
+    this.worldContainer.addChild(this.staticLayer, this.actorLayer);
   }
 
   public async init(containerElement: HTMLElement): Promise<void> {
@@ -58,6 +73,7 @@ export class PixiWorldRenderer {
 
   public setOnAreaSelectedListener(callback?: (areaId: string) => void): void {
     this.onAreaSelectedCallback = callback;
+    this.staticKey = ""; // las áreas capturan el callback al dibujarse
   }
 
   public render(
@@ -82,17 +98,34 @@ export class PixiWorldRenderer {
       slot: need(roleBy, role.id, "el rol"),
     }));
 
+    this.renderStatic(areas, layout);
+    this.renderActors(entities, roles, assets);
+  }
+
+  private renderStatic(
+    areas: { area: World["areas"][number]; bounds: AreaLayout }[],
+    layout: LayoutResult,
+  ): void {
     const circulation = layout.circulation ?? [];
-    this.worldContainer.clearAll();
-    this.worldContainer.addChild(
+    const key = JSON.stringify([
+      areas,
+      circulation,
+      layout.walls,
+      layout.openings,
+      this.selectedAreaId,
+    ]);
+    if (key === this.staticKey) return;
+    this.staticKey = key;
+    destroyChildren(this.staticLayer);
+
+    this.staticLayer.addChild(
       PixiBoardRenderer.renderBoard([...layout.areas, ...circulation]),
     );
-    this.worldContainer.addChild(
+    this.staticLayer.addChild(
       PixiBuildingRenderer.renderFloor(layout.areas, circulation),
     );
-
     for (const { area, bounds } of areas) {
-      this.worldContainer.addChild(
+      this.staticLayer.addChild(
         PixiAreaRenderer.renderArea(
           area,
           bounds,
@@ -101,32 +134,47 @@ export class PixiWorldRenderer {
         ),
       );
     }
-
-    this.worldContainer.addChild(
+    this.staticLayer.addChild(
       PixiBuildingRenderer.renderWalls(
         layout.walls ?? [],
         layout.openings ?? [],
       ),
     );
+  }
 
+  private renderActors(
+    entities: { entity: Entity; slot: SlotLayout }[],
+    roles: { role: RoleInstance; slot: SlotLayout }[],
+    assets: ResolvedWorldAssets,
+  ): void {
+    const next = new Map<string, { key: string; view: Container }>();
+    const views: Container[] = [];
+    // Reutiliza la vista si su contenido no cambió; si cambió, la reconstruye
+    const sync = (id: string, key: string, build: () => Container) => {
+      const prev = this.actors.get(id);
+      const entry = prev?.key === key ? prev : { key, view: build() };
+      if (prev && prev !== entry) prev.view.destroy({ children: true });
+      next.set(id, entry);
+      views.push(entry.view);
+    };
     for (const { entity, slot } of entities) {
-      this.worldContainer.addChild(
-        PixiEntityRenderer.renderEntity(
-          entity,
-          slot,
-          assets.entities.get(entity.id) ?? null,
-        ),
+      const asset = assets.entities.get(entity.id) ?? null;
+      sync(`entity:${entity.id}`, JSON.stringify([entity, slot, asset]), () =>
+        PixiEntityRenderer.renderEntity(entity, slot, asset),
       );
     }
     for (const { role, slot } of roles) {
-      this.worldContainer.addChild(
-        PixiRoleRenderer.renderRole(
-          role,
-          slot,
-          assets.roles.get(role.id) ?? null,
-        ),
+      const asset = assets.roles.get(role.id) ?? null;
+      sync(`role:${role.id}`, JSON.stringify([role, slot, asset]), () =>
+        PixiRoleRenderer.renderRole(role, slot, asset),
       );
     }
+    for (const [id, old] of this.actors) {
+      if (!next.has(id)) old.view.destroy({ children: true });
+    }
+    this.actors = next;
+    // Volver a agregar en el orden del World mantiene estable quién tapa a quién
+    this.actorLayer.addChild(...views);
   }
 
   public destroy(): void {

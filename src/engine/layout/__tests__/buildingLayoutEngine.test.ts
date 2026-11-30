@@ -142,17 +142,18 @@ describe("BuildingLayoutEngine — variedad de distribución", () => {
     assertValid(makeWorld(specs));
   });
 
-  it("un área con muchísimas entidades crece para contenerlas", () => {
-    const world = makeWorld([
-      { id: "a", type: "office", entities: 80 },
+  it("el contenido no mueve ni agranda el edificio y los slots quedan dentro del área", () => {
+    const specs = (n: number): AreaSpec[] => [
+      { id: "a", type: "office", entities: n },
       { id: "b" },
-    ]);
-    const layout = assertValid(world);
-    const a = layout.areas.find((x) => x.id === "a")!;
-    const empty = engine
-      .compute(makeWorld([{ id: "a", type: "office" }, { id: "b" }]))
-      .areas.find((x) => x.id === "a")!;
-    assert.ok(a.height > empty.height, "crece en alto para alojar 80 slots");
+    ];
+    const empty = engine.compute(makeWorld(specs(0)));
+    const full = assertValid(makeWorld(specs(80)));
+    assert.equal(full.entities.length, 80);
+    assert.deepEqual(full.areas, empty.areas);
+    assert.deepEqual(full.circulation, empty.circulation);
+    assert.deepEqual(full.openings, empty.openings);
+    assert.deepEqual(full.walls, empty.walls);
   });
 
   it("áreas sin entidades ni roles", () => {

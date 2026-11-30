@@ -28,6 +28,8 @@ export class PixiEntityRenderer {
     const container = new Container();
     container.x = slot.x;
     container.y = slot.y;
+    // En habitaciones muy pobladas la celda se compacta: el objeto se achica para no pisar al vecino
+    container.scale.set(Math.min(1, slot.width / 60, slot.height / 62));
 
     // Sombra de contacto: ancla el objeto al suelo (siempre debajo del sprite)
     const shadow = new Graphics();
