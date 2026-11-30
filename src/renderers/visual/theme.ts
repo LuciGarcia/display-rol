@@ -62,14 +62,19 @@ export const TONES: Record<StatusTone, number> = {
   neutral: 0x64748b,
 };
 
-export type FloorPattern = "grid" | "tiles" | "stripes" | "dashes" | "dots";
+export type FloorMaterial =
+  | "concrete"
+  | "metal"
+  | "asphalt"
+  | "tile"
+  | "wood"
+  | "carpet";
 
 export interface AreaPalette {
   floor: number;
   wall: number;
   accent: number;
-  pattern: FloorPattern;
-  patternColor: number;
+  material: FloorMaterial; // textura del suelo (se tiñe con `floor`)
 }
 
 // Un estilo por tipo semántico (nunca por id ni por nombre). Record exhaustivo: si se agrega
@@ -79,57 +84,49 @@ export const AREA_PALETTES: Record<AreaType, AreaPalette> = {
     floor: 0xdfe7f1,
     wall: 0x8fa3bf,
     accent: 0x4f7cac,
-    pattern: "tiles",
-    patternColor: 0xc3cfe0,
+    material: "carpet",
   },
   production_floor: {
     floor: 0xcfcac1,
     wall: 0x7a746a,
     accent: 0xe0a030,
-    pattern: "grid",
-    patternColor: 0xb8b2a7,
+    material: "metal",
   },
   warehouse: {
     floor: 0xd9c7a3,
     wall: 0x8a7550,
     accent: 0xb5651d,
-    pattern: "grid",
-    patternColor: 0xc2ae86,
+    material: "concrete",
   },
   loading_dock: {
     floor: 0x9aa3ad,
     wall: 0x5f6b78,
     accent: 0xf2994a,
-    pattern: "dashes",
-    patternColor: 0xf2c94c,
+    material: "asphalt",
   },
   corridor: {
     floor: 0xcfd8dc,
     wall: 0x78909c,
     accent: 0x607d8b,
-    pattern: "stripes",
-    patternColor: 0xb7c3c9,
+    material: "tile",
   },
   reception: {
     floor: 0xefe3d3,
     wall: 0xa58b6f,
     accent: 0xc77d5b,
-    pattern: "tiles",
-    patternColor: 0xdccbb5,
+    material: "wood",
   },
   laboratory: {
     floor: 0xe3f3ef,
     wall: 0x7fb3a8,
     accent: 0x2a9d8f,
-    pattern: "tiles",
-    patternColor: 0xc5e3dc,
+    material: "tile",
   },
   custom: {
     floor: 0xd5dae3,
     wall: 0x8791a5,
     accent: 0x6c7a99,
-    pattern: "dots",
-    patternColor: 0xb9c1d0,
+    material: "concrete",
   },
 };
 

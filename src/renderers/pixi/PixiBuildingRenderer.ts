@@ -6,6 +6,8 @@ import type {
   WallLayout,
 } from "../../engine/layout/types";
 import { BUILDING, INK } from "../visual/theme";
+import { hashString } from "../visual/semantics";
+import { createFloorSprite } from "./floorMaterials";
 
 // Dibuja la construcción física que el LayoutEngine ya calculó: no decide ninguna posición.
 export class PixiBuildingRenderer {
@@ -22,25 +24,46 @@ export class PixiBuildingRenderer {
       g.rect(r.x + BUILDING.shadowX, r.y + BUILDING.shadowY, r.width, r.height);
     }
     g.fill({ color: INK.shadow, alpha: BUILDING.shadowAlpha });
+    container.addChild(g);
 
-    for (const c of circulation) g.rect(c.x, c.y, c.width, c.height);
-    g.fill({ color: BUILDING.circulationFloor });
+    // Suelo de circulación con textura (o color plano si no hay lienzo)
+    const flat = new Graphics();
+    for (const c of circulation) {
+      const sprite = createFloorSprite(
+        "concrete",
+        false,
+        BUILDING.circulationFloor,
+        c.width,
+        c.height,
+        hashString(`${c.x}:${c.y}`),
+      );
+      if (sprite) {
+        sprite.position.set(c.x, c.y);
+        container.addChild(sprite);
+      } else {
+        flat.rect(c.x, c.y, c.width, c.height);
+      }
+    }
+    flat.fill({ color: BUILDING.circulationFloor });
+    container.addChild(flat);
+
+    const guides = new Graphics();
 
     // Línea guía discontinua a lo largo del eje mayor de cada pasillo
     for (const c of circulation) {
       if (c.width >= c.height) {
         const y = c.y + c.height / 2;
         for (let x = c.x + 14; x < c.x + c.width - 24; x += 28)
-          g.moveTo(x, y).lineTo(x + 14, y);
+          guides.moveTo(x, y).lineTo(x + 14, y);
       } else {
         const x = c.x + c.width / 2;
         for (let y = c.y + 14; y < c.y + c.height - 24; y += 28)
-          g.moveTo(x, y).lineTo(x, y + 14);
+          guides.moveTo(x, y).lineTo(x, y + 14);
       }
     }
-    g.stroke({ color: BUILDING.circulationLine, width: 2, alpha: 0.8 });
+    guides.stroke({ color: BUILDING.circulationLine, width: 2, alpha: 0.8 });
 
-    container.addChild(g);
+    container.addChild(guides);
     return container;
   }
 

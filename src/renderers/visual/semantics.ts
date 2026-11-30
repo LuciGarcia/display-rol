@@ -127,6 +127,7 @@ export interface AreaVisual {
   statusLabel: string | null;
   overlays: readonly Overlay[];
   badges: readonly Badge[];
+  worn: boolean; // suelo sucio o dañado
 }
 
 function conditionEffects(state: WorldState): {
@@ -175,6 +176,9 @@ export function resolveAreaVisual(area: Area): AreaVisual {
     statusLabel,
     overlays: effects.overlays,
     badges: [...effects.badges, ...inventoryBadge(area.state)],
+    worn: /sucio|dirty|desgast|worn|dan|averi|damag|broken|coll?aps|derrumb/.test(
+      fold(asText(area.state.condition) ?? ""),
+    ),
   };
 }
 

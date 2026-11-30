@@ -7,7 +7,8 @@ import {
   resolveAreaVisual,
 } from "../visual/semantics";
 import { INK, METRICS, TONES, mix } from "../visual/theme";
-import { drawFlood, drawFloorPattern, drawHazard } from "./areaDecor";
+import { drawFlood, drawHazard } from "./areaDecor";
+import { createFloorSprite } from "./floorMaterials";
 import { drawPill, makeText } from "./PixiText";
 
 export interface AreaLayoutBounds {
@@ -18,7 +19,7 @@ export interface AreaLayoutBounds {
 }
 
 export class PixiAreaRenderer {
-  // Composición por capas: suelo → patrón → acento → ambiente → cabecera → selección.
+  // Composición por capas: suelo (textura) → acento → ambiente → cabecera → selección.
   // El área es solo suelo: los muros, las puertas y la sombra los dibuja PixiBuildingRenderer.
   // Todo se deriva de area.type y area.state; nada depende de ids ni nombres.
   public static renderArea(
@@ -44,22 +45,23 @@ export class PixiAreaRenderer {
     const floorColor = visual.dark
       ? mix(palette.floor, INK.night, METRICS.darkMix)
       : palette.floor;
-    const patternColor = visual.dark
-      ? mix(palette.patternColor, INK.night, 0.5)
-      : palette.patternColor;
 
-    const shape = new Graphics();
-    shape.rect(0, 0, width, height);
-    shape.fill({ color: floorColor });
-    drawFloorPattern(
-      shape,
-      palette.pattern,
-      inset,
-      inset,
-      innerW,
-      innerH,
-      patternColor,
+    // Suelo con textura; sin navegador (tests) se usa el color plano
+    const floor = createFloorSprite(
+      palette.material,
+      visual.worn,
+      floorColor,
+      width,
+      height,
+      hashString(`${bounds.x}:${bounds.y}`),
     );
+    const shape = new Graphics();
+    if (floor) {
+      container.addChild(floor);
+    } else {
+      shape.rect(0, 0, width, height);
+      shape.fill({ color: floorColor });
+    }
     // Franja de acento: identifica el tipo de área sin necesitar una "tarjeta"
     shape.rect(inset, inset, innerW, 3);
     shape.fill({ color: palette.accent, alpha: 0.9 });
