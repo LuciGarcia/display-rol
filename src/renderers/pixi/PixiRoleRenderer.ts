@@ -27,6 +27,7 @@ export class PixiRoleRenderer {
     const container = new Container();
     container.x = slot.x + slot.width / 2;
     container.y = slot.y + radius + 2;
+    container.scale.set(Math.min(1, slot.width / 40, slot.height / 62));
 
     const shadow = new Graphics();
     shadow.ellipse(0, radius - 1, radius - 1, 5);

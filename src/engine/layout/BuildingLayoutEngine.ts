@@ -25,6 +25,7 @@ import type {
   CirculationLayout,
   LayoutResult,
   OpeningLayout,
+  Rect,
   SlotLayout,
 } from "./types";
 
@@ -56,8 +57,6 @@ const columnsFor = (width: number) =>
 interface Room {
   index: number;
   areaId: string;
-  items: number; // entidades + roles que ocupan la grilla de slots
-  minHeight: number;
   width: number;
   height: number;
 }
@@ -101,7 +100,6 @@ function arrange(
     const next = stretch(widths, Math.max(0, extra));
     row.forEach((i, k) => {
       rooms[i].width = next[k];
-      rooms[i].height = heightFor(rooms[i].minHeight, rooms[i].items, next[k]);
     });
   }
 
@@ -261,13 +259,30 @@ function improveOrder(
   return best;
 }
 
-const heightFor = (minHeight: number, items: number, width: number) =>
-  snapUp(
-    Math.max(
-      minHeight,
-      HEADER + 2 * PADDING + Math.ceil(items / columnsFor(width)) * CELL_H,
-    ),
-  );
+interface SlotGrid {
+  cols: number;
+  cellW: number;
+  cellH: number;
+}
+
+// Rejilla de slots que SIEMPRE cabe en el área: el contenido nunca agranda la habitación (si no,
+// agregar un objeto mueve todo el edificio). Si no entra a tamaño normal, se compactan las celdas.
+function slotGrid(count: number, bounds: Rect): SlotGrid {
+  const w = bounds.width - 2 * PADDING;
+  const h = bounds.height - HEADER - 2 * PADDING;
+  const cols = columnsFor(bounds.width);
+  if (count <= cols * Math.floor(h / CELL_H)) {
+    return { cols, cellW: CELL_W, cellH: CELL_H };
+  }
+  let best = { cols: 1, cellW: 1, cellH: 1, fit: -1 };
+  for (let c = 1; c <= count; c++) {
+    const cellW = Math.min(CELL_W, Math.floor(w / c));
+    const cellH = Math.min(CELL_H, Math.floor(h / Math.ceil(count / c)));
+    const fit = Math.min(cellW / CELL_W, cellH / CELL_H);
+    if (fit > best.fit) best = { cols: c, cellW, cellH, fit };
+  }
+  return best;
+}
 
 // Reparte las habitaciones (en orden) en filas.
 // "balanced": filas de ancho parecido. "packed": cada fila se llena hasta maxRowWidth (permite
@@ -342,20 +357,14 @@ export class BuildingLayoutEngine {
     };
     if (world.areas.length === 0) return empty;
 
-    // 1. Tamaño base por habitación (por tipo semántico + cantidad de contenido)
+    // 1. Tamaño por habitación: solo por tipo semántico (el contenido no cambia el edificio)
     const rooms: Room[] = world.areas.map((area, index) => {
       const min = MIN_SIZE[area.type] ?? MIN_SIZE.custom;
-      const items =
-        (entitiesByArea.get(area.id)?.length ?? 0) +
-        (rolesByArea.get(area.id)?.length ?? 0);
-      const width = snapUp(min.width);
       return {
         index,
         areaId: area.id,
-        items,
-        minHeight: min.height,
-        width,
-        height: heightFor(min.height, items, width),
+        width: snapUp(min.width),
+        height: snapUp(min.height),
       };
     });
 
@@ -470,16 +479,16 @@ export class BuildingLayoutEngine {
     };
     world.areas.forEach((area, i) => {
       const bounds = areas[i];
-      const cols = columnsFor(bounds.width);
       const entities = entitiesByArea.get(area.id) ?? [];
       const roles = rolesByArea.get(area.id) ?? [];
+      const grid = slotGrid(entities.length + roles.length, bounds);
       const slot = (id: string, n: number): SlotLayout => ({
         id,
         areaId: area.id,
-        x: bounds.x + PADDING + (n % cols) * CELL_W,
-        y: bounds.y + HEADER + PADDING + Math.floor(n / cols) * CELL_H,
-        width: CELL_W - SLOT_MARGIN,
-        height: CELL_H - SLOT_MARGIN,
+        x: bounds.x + PADDING + (n % grid.cols) * grid.cellW,
+        y: bounds.y + HEADER + PADDING + Math.floor(n / grid.cols) * grid.cellH,
+        width: Math.max(1, grid.cellW - SLOT_MARGIN),
+        height: Math.max(1, grid.cellH - SLOT_MARGIN),
       });
       entities.forEach((e, n) => result.entities.push(slot(e.id, n)));
       roles.forEach((r, n) =>

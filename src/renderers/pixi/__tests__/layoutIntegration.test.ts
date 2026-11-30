@@ -7,6 +7,7 @@ import { BuildingLayoutEngine } from "../../../engine/layout/BuildingLayoutEngin
 import { PixiWorldRenderer } from "../PixiWorldRenderer";
 import { PixiEntityRenderer } from "../PixiEntityRenderer";
 import { PixiRoleRenderer } from "../PixiRoleRenderer";
+import type { Container } from "pixi.js";
 
 const world = WorldSchema.parse({
   id: "w",
@@ -49,6 +50,31 @@ describe("Renderer consume LayoutResult", () => {
       () => new PixiWorldRenderer().render(world, incompleto),
       /layout no contiene/,
     );
+  });
+
+  it("8. render incremental: reutiliza lo que no cambió y reconstruye solo lo modificado", () => {
+    const renderer = new PixiWorldRenderer();
+    const internals = renderer as unknown as {
+      actorLayer: Container;
+      staticLayer: Container;
+    };
+    renderer.render(world, layout);
+    const [machine, director] = internals.actorLayer.children;
+    const floor = internals.staticLayer.children[1];
+
+    renderer.render(world, layout); // mismo mundo: nada se reconstruye
+    assert.equal(internals.actorLayer.children[0], machine);
+    assert.equal(internals.actorLayer.children[1], director);
+    assert.equal(internals.staticLayer.children[1], floor);
+
+    const changed = {
+      ...world,
+      entities: [{ ...world.entities[0], name: "Torno CNC" }],
+    };
+    renderer.render(changed, layout); // cambia una entidad: solo ella se reemplaza
+    assert.notEqual(internals.actorLayer.children[0], machine);
+    assert.equal(internals.actorLayer.children[1], director);
+    assert.equal(internals.staticLayer.children[1], floor);
   });
 
   it("9. PixiWorldRenderer no calcula layout ni tiene mapas hardcodeados", () => {
