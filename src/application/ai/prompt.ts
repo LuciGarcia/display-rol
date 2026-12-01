@@ -24,7 +24,7 @@ Reglas: declara una relación solo si hay una razón funcional clara; no relacio
 const COMMON_RULES = `REGLAS
 1. Nunca incluyas coordenadas, tamaños, colores, imágenes, sprites ni assets. Solo qué existe y en qué estado.
 2. Al crear (ADD_*), propón un id semántico corto en minúsculas (ej. "maquina-1"). El sistema lo normaliza; puedes usarlo en operaciones posteriores de la misma propuesta.
-3. Convenciones de estado: estado general de un área → key "currentState" (si el contexto trae "allowedStates", usa un valor de esa lista); luz o electricidad de un área → key "lighting" con "on" u "off"; condición de una entidad → key "condition" con "normal", "damaged" o "broken".
+3. Convenciones de estado: estado general de un área → key "currentState" (si el contexto trae "allowedStates", usa un valor de esa lista); luz o electricidad de un área → key "lighting" con "on" u "off"; condición de una entidad → key "condition" con "normal", "damaged" o "broken". Objeto orientado (cintas, estantes, camiones): key "orientation" con 0, 90, 180 o 270 (grados) o "vertical"/"horizontal".
 4. Tipos de entidad: palabras simples en inglés (machine, pallet, truck, table, box...). Si ningún area.type encaja, usa "custom".
 5. No inventes operaciones. Si la instrucción no se puede expresar con las operaciones permitidas, responde needs_clarification explicando por qué.
 6. Máximo 30 operaciones.

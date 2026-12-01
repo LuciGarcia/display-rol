@@ -49,6 +49,39 @@ export const METRICS = {
   darkMix: 0.68, // cuánto se oscurece un área sin luz
 } as const;
 
+// Colores de los objetos vistos en planta (ver pixi/objectShapes.ts)
+export const OBJECT = {
+  arrow: 0xf2c94c,
+  belt: 0x23272d,
+  chair: 0x45505e,
+  conveyorFrame: 0x56606c,
+  coupling: 0x2b3038,
+  drum: 0x8a94a1,
+  glass: 0x15202c,
+  hazard: 0xf1c40f,
+  kraft: 0xc99a5b,
+  kraftDark: 0xb78447,
+  kraftLight: 0xd8b074,
+  ledCritical: 0xe74c3c,
+  ledOk: 0x2ecc71,
+  machineBody: 0x7f8c8d,
+  machineLid: 0xa3aeb0,
+  monitor: 0x20262d,
+  motor: 0x2f3b45,
+  panel: 0x34495e,
+  paper: 0xf4f1ea,
+  plastic: 0xdfe3e7,
+  roller: 0x4b5360,
+  shelfDivider: 0x2f353c,
+  shelfFrame: 0x59636e,
+  spoke: 0x9aa7ad,
+  tape: 0xe3c48a,
+  truckCab: 0x2f6fb3,
+  truckRib: 0x8b97a3,
+  truckTrailer: 0xdde3e8,
+  wood: 0xb08556,
+} as const;
+
 export type StatusTone =
   | "normal"
   | "active"
