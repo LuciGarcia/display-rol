@@ -8,6 +8,7 @@ import {
   resolveRoleVisual,
 } from "../visual/semantics";
 import { INK } from "../visual/theme";
+import { ROLE_BOX } from "../../engine/layout/objectKinds";
 import { drawPill, makeText } from "./PixiText";
 import {
   applyAsset,
@@ -25,9 +26,10 @@ export class PixiRoleRenderer {
     const radius = 16;
     const visual = resolveRoleVisual(role);
     const container = new Container();
+    const scale = slot.scale ?? 1;
     container.x = slot.x + slot.width / 2;
-    container.y = slot.y + radius + 2;
-    container.scale.set(Math.min(1, slot.width / 40, slot.height / 62));
+    container.y = slot.y + (radius + 2) * scale;
+    container.scale.set(scale);
 
     const shadow = new Graphics();
     shadow.ellipse(0, radius - 1, radius - 1, 5);
@@ -54,7 +56,7 @@ export class PixiRoleRenderer {
     container.addChild(ring);
 
     // Nombre en una cápsula del color del rol
-    const text = fitText(role.name, slot.width, 10, true);
+    const text = fitText(role.name, ROLE_BOX.width, 10, true);
     const width = estimateTextWidth(text, 10, true) + 14;
     const pill = new Graphics();
     drawPill(pill, -width / 2, radius + 6, width, 16, visual.color);

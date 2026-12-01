@@ -20,12 +20,13 @@ import {
   buildWalls,
   planOpening,
 } from "./geometry";
+import { itemBox, kindOf, ROLE_BOX, rotationOf } from "./objectKinds";
+import { packItems } from "./slotPacking";
 import type {
   AreaLayout,
   CirculationLayout,
   LayoutResult,
   OpeningLayout,
-  Rect,
   SlotLayout,
 } from "./types";
 
@@ -45,14 +46,9 @@ const REQUIRED_WEIGHT = 2; // misma convención que relationOrder (required = 2,
 const ORIGIN = 40;
 const PADDING = 20;
 const HEADER = 36;
-const CELL_W = 90;
-const CELL_H = 80;
-const SLOT_MARGIN = 10;
 
 const snapUp = (v: number) => Math.ceil(v / GRID) * GRID;
 const sum = (xs: readonly number[]) => xs.reduce((a, b) => a + b, 0);
-const columnsFor = (width: number) =>
-  Math.max(1, Math.floor((width - 2 * PADDING) / CELL_W));
 
 interface Room {
   index: number;
@@ -259,31 +255,6 @@ function improveOrder(
   return best;
 }
 
-interface SlotGrid {
-  cols: number;
-  cellW: number;
-  cellH: number;
-}
-
-// Rejilla de slots que SIEMPRE cabe en el área: el contenido nunca agranda la habitación (si no,
-// agregar un objeto mueve todo el edificio). Si no entra a tamaño normal, se compactan las celdas.
-function slotGrid(count: number, bounds: Rect): SlotGrid {
-  const w = bounds.width - 2 * PADDING;
-  const h = bounds.height - HEADER - 2 * PADDING;
-  const cols = columnsFor(bounds.width);
-  if (count <= cols * Math.floor(h / CELL_H)) {
-    return { cols, cellW: CELL_W, cellH: CELL_H };
-  }
-  let best = { cols: 1, cellW: 1, cellH: 1, fit: -1 };
-  for (let c = 1; c <= count; c++) {
-    const cellW = Math.min(CELL_W, Math.floor(w / c));
-    const cellH = Math.min(CELL_H, Math.floor(h / Math.ceil(count / c)));
-    const fit = Math.min(cellW / CELL_W, cellH / CELL_H);
-    if (fit > best.fit) best = { cols: c, cellW, cellH, fit };
-  }
-  return best;
-}
-
 // Reparte las habitaciones (en orden) en filas.
 // "balanced": filas de ancho parecido. "packed": cada fila se llena hasta maxRowWidth (permite
 // filas de 3+ habitaciones consecutivas, útil para cadenas de adyacencia).
@@ -481,19 +452,36 @@ export class BuildingLayoutEngine {
       const bounds = areas[i];
       const entities = entitiesByArea.get(area.id) ?? [];
       const roles = rolesByArea.get(area.id) ?? [];
-      const grid = slotGrid(entities.length + roles.length, bounds);
-      const slot = (id: string, n: number): SlotLayout => ({
-        id,
-        areaId: area.id,
-        x: bounds.x + PADDING + (n % grid.cols) * grid.cellW,
-        y: bounds.y + HEADER + PADDING + Math.floor(n / grid.cols) * grid.cellH,
-        width: Math.max(1, grid.cellW - SLOT_MARGIN),
-        height: Math.max(1, grid.cellH - SLOT_MARGIN),
-      });
-      entities.forEach((e, n) => result.entities.push(slot(e.id, n)));
-      roles.forEach((r, n) =>
-        result.roles.push(slot(r.id, entities.length + n)),
+      // Casilleros de distinto tamaño (según la clase de objeto y su giro), acomodados sin
+      // agrandar la habitación; si no entran a tamaño real se reducen todos por igual
+      const items = [
+        ...entities.map((e) => {
+          const kind = kindOf(e.type);
+          const rotation = rotationOf(e.state);
+          return { id: e.id, kind, rotation, box: itemBox(kind, rotation) };
+        }),
+        ...roles.map((r) => ({ id: r.id, box: ROLE_BOX })),
+      ];
+      const region = {
+        x: bounds.x + PADDING,
+        y: bounds.y + HEADER + PADDING,
+        width: bounds.width - 2 * PADDING,
+        height: bounds.height - HEADER - 2 * PADDING,
+      };
+      const placed = packItems(
+        items.map((item) => item.box),
+        region,
       );
+      items.forEach((item, n) => {
+        const slot: SlotLayout = { id: item.id, areaId: area.id, ...placed[n] };
+        if ("kind" in item) {
+          slot.kind = item.kind;
+          slot.rotation = item.rotation;
+          result.entities.push(slot);
+        } else {
+          result.roles.push(slot);
+        }
+      });
     });
     return result;
   }

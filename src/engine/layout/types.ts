@@ -1,3 +1,5 @@
+import type { ObjectKind, Rotation } from "./objectKinds";
+
 export interface Rect {
   x: number;
   y: number;
@@ -10,6 +12,10 @@ export interface AreaLayout extends Rect {
 export interface SlotLayout extends Rect {
   id: string;
   areaId: string;
+  // Solo entidades: clase de objeto, giro en grados y factor de escala aplicado al casillero
+  kind?: ObjectKind;
+  rotation?: Rotation;
+  scale?: number;
 }
 type EntityLayout = SlotLayout;
 type RoleLayout = SlotLayout;
