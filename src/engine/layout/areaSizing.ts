@@ -2,10 +2,10 @@ import type { AreaType } from "../../domain/world/area";
 
 // Tamaño mínimo por tipo semántico (nunca por id)
 export const MIN_SIZE: Record<AreaType, { width: number; height: number }> = {
-  office: { width: 260, height: 200 },
+  office: { width: 300, height: 200 },
   production_floor: { width: 420, height: 300 },
-  warehouse: { width: 300, height: 220 },
-  loading_dock: { width: 300, height: 200 },
+  warehouse: { width: 340, height: 260 },
+  loading_dock: { width: 340, height: 240 },
   corridor: { width: 400, height: 120 },
   reception: { width: 240, height: 180 },
   laboratory: { width: 300, height: 220 },

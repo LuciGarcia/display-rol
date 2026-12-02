@@ -7,7 +7,7 @@ import {
   interpretInstruction,
   parseProposalText,
 } from "../interpretInstruction";
-import { AIOperationSchema } from "../proposal";
+import { AIOperationSchema, MAX_OPERATIONS } from "../proposal";
 import { buildWorldContext } from "../worldContext";
 import { compileOperations, createEmptyWorld } from "../compileOperations";
 import { CommandSchema } from "../../../domain/events/command";
@@ -125,7 +125,7 @@ describe("A. parsing de la respuesta de IA", () => {
   it("sin operaciones o con demasiadas → VALIDATION", () => {
     expectKind(okProposal([]), "VALIDATION");
     expectKind(
-      okProposal(Array.from({ length: 31 }, () => move)),
+      okProposal(Array.from({ length: MAX_OPERATIONS + 1 }, () => move)),
       "VALIDATION",
     );
   });

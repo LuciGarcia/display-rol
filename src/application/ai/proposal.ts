@@ -12,7 +12,7 @@ import {
 } from "../../domain/events/command";
 import { WorldContextSchema } from "../../application/ai/worldContext";
 
-const MAX_OPERATIONS = 30;
+export const MAX_OPERATIONS = 80;
 
 // Operaciones que la IA puede proponer: derivadas de los Command existentes (sin duplicarlos),
 // sin campos espaciales (localPosition) ni metadata, y rechazando propiedades extra.

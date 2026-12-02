@@ -80,28 +80,11 @@ export function rotationOf(state: WorldState): Rotation {
   return ((((Math.round(degrees / 90) % 4) + 4) % 4) * 90) as Rotation;
 }
 
-const LABEL_HEIGHT = 22; // franja de la etiqueta bajo el objeto
-const MIN_ITEM_WIDTH = 56; // ancho mínimo del casillero: la etiqueta necesita lugar
-
-export interface ItemBox {
-  width: number; // casillero completo (objeto + etiqueta)
-  height: number;
-  objectWidth: number; // huella del objeto ya rotada
-  objectHeight: number;
-}
-
 /** Casillero que ocupa un objeto de esa clase y orientación, sin escalar. */
-export function itemBox(kind: ObjectKind, rotation: Rotation): ItemBox {
+export function itemBox(kind: ObjectKind, rotation: Rotation) {
   const { width, height } = FOOTPRINT[kind];
   const turned = rotation === 90 || rotation === 270;
-  const objectWidth = turned ? height : width;
-  const objectHeight = turned ? width : height;
-  return {
-    width: Math.max(objectWidth, MIN_ITEM_WIDTH),
-    height: objectHeight + LABEL_HEIGHT,
-    objectWidth,
-    objectHeight,
-  };
+  return turned ? { width: height, height: width } : { width, height };
 }
 
 // Las personas (roles) ocupan siempre el mismo casillero

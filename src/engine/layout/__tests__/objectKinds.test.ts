@@ -50,10 +50,10 @@ describe("itemBox", () => {
   it("intercambia ancho y alto al girar 90 o 270 grados", () => {
     const flat = itemBox("conveyor", 0);
     const turned = itemBox("conveyor", 90);
-    assert.equal(flat.objectWidth, FOOTPRINT.conveyor.width);
-    assert.equal(turned.objectWidth, FOOTPRINT.conveyor.height);
-    assert.equal(turned.objectHeight, FOOTPRINT.conveyor.width);
-    assert.equal(itemBox("conveyor", 180).objectWidth, flat.objectWidth);
+    assert.equal(flat.width, FOOTPRINT.conveyor.width);
+    assert.equal(turned.width, FOOTPRINT.conveyor.height);
+    assert.equal(turned.height, FOOTPRINT.conveyor.width);
+    assert.equal(itemBox("conveyor", 180).width, flat.width);
   });
 });
 
