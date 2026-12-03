@@ -10,6 +10,7 @@ import {
   RemoveAreaCommandSchema,
   RemoveRoleCommandSchema,
 } from "../../domain/events/command";
+import { checkState } from "../../domain/common/vocabulary";
 import { WorldContextSchema } from "../../application/ai/worldContext";
 
 export const MAX_OPERATIONS = 80;
@@ -61,6 +62,30 @@ export const AIOperationSchema = z.discriminatedUnion("type", [
 ]);
 export type AIOperation = z.infer<typeof AIOperationSchema>;
 
+// Las claves y valores de estado deben pertenecer al vocabulario del sistema
+function validateStates(
+  operations: readonly AIOperation[],
+  ctx: z.RefinementCtx,
+): void {
+  const fail = (index: number, message: string) =>
+    ctx.addIssue({ code: "custom", path: [index], message });
+  operations.forEach((op, i) => {
+    if (op.type === "SET_STATE") {
+      const reason = checkState(op.targetType, op.key, op.value);
+      if (reason) fail(i, reason);
+    } else if (op.type === "ADD_AREA" || op.type === "ADD_ENTITY") {
+      const [target, state] =
+        op.type === "ADD_AREA"
+          ? (["AREA", op.area.state] as const)
+          : (["ENTITY", op.entity.state] as const);
+      for (const [key, value] of Object.entries(state)) {
+        const reason = checkState(target, key, value);
+        if (reason) fail(i, reason);
+      }
+    }
+  });
+}
+
 const WorldHeaderSchema = z
   .object({
     name: z.string().trim().min(1).max(80),
@@ -75,7 +100,11 @@ export const AIProposalSchema = z.discriminatedUnion("status", [
       status: z.literal("ok"),
       summary: z.string().trim().min(1).max(300),
       world: WorldHeaderSchema.optional(), // solo al generar un mundo desde cero
-      operations: z.array(AIOperationSchema).min(1).max(MAX_OPERATIONS),
+      operations: z
+        .array(AIOperationSchema)
+        .min(1)
+        .max(MAX_OPERATIONS)
+        .superRefine(validateStates),
     })
     .strict(),
   z

@@ -20,7 +20,14 @@ import {
   buildWalls,
   planOpening,
 } from "./geometry";
-import { itemBox, kindOf, ROLE_BOX, rotationOf } from "./objectKinds";
+import {
+  itemBox,
+  kindOf,
+  orderOf,
+  ROLE_BOX,
+  rotationOf,
+  tiltOf,
+} from "./objectKinds";
 import { packItems } from "./slotPacking";
 import type {
   AreaLayout,
@@ -452,15 +459,18 @@ export class BuildingLayoutEngine {
       const bounds = areas[i];
       const entities = entitiesByArea.get(area.id) ?? [];
       const roles = rolesByArea.get(area.id) ?? [];
-      // Casilleros de distinto tamaño (según la clase de objeto y su giro), acomodados sin
-      // agrandar la habitación; si no entran a tamaño real se reducen todos por igual
+      // Casilleros de distinto tamaño (clase de objeto, giro y desorden del área), acomodados sin
+      // agrandar la habitación. Si no entran legibles, los últimos se agrupan en un "+N".
+      const order = orderOf(area.state);
       const items = [
         ...entities.map((e) => {
           const kind = kindOf(e.type);
           const rotation = rotationOf(e.state);
-          return { id: e.id, kind, rotation, box: itemBox(kind, rotation) };
+          const tilt = tiltOf(order, e.id, kind);
+          const box = itemBox(kind, rotation + tilt);
+          return { id: e.id, kind, rotation, tilt, box };
         }),
-        ...roles.map((r) => ({ id: r.id, box: ROLE_BOX })),
+        ...roles.map((r) => ({ id: r.id, box: { ...ROLE_BOX, fixed: true } })),
       ];
       const region = {
         x: bounds.x + PADDING,
@@ -468,20 +478,25 @@ export class BuildingLayoutEngine {
         width: bounds.width - 2 * PADDING,
         height: bounds.height - HEADER - 2 * PADDING,
       };
-      const placed = packItems(
+      const { placed, overflow } = packItems(
         items.map((item) => item.box),
         region,
       );
       items.forEach((item, n) => {
-        const slot: SlotLayout = { id: item.id, areaId: area.id, ...placed[n] };
+        const spot = placed[n];
+        if (!spot) return; // agrupado en el "+N"
+        const slot: SlotLayout = { id: item.id, areaId: area.id, ...spot };
         if ("kind" in item) {
           slot.kind = item.kind;
           slot.rotation = item.rotation;
+          if (item.tilt) slot.tilt = item.tilt;
           result.entities.push(slot);
         } else {
           result.roles.push(slot);
         }
       });
+      if (overflow)
+        (result.overflows ??= []).push({ areaId: area.id, ...overflow });
     });
     return result;
   }

@@ -149,7 +149,10 @@ describe("BuildingLayoutEngine — variedad de distribución", () => {
     ];
     const empty = engine.compute(makeWorld(specs(0)));
     const full = assertValid(makeWorld(specs(80)));
-    assert.equal(full.entities.length, 80);
+    // lo que no entra legible se agrupa en "+N": nada se pierde de la cuenta
+    const hidden = full.overflows?.[0]?.count ?? 0;
+    assert.ok(hidden > 0);
+    assert.equal(full.entities.length + hidden, 80);
     assert.deepEqual(full.areas, empty.areas);
     assert.deepEqual(full.circulation, empty.circulation);
     assert.deepEqual(full.openings, empty.openings);

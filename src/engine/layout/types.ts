@@ -15,6 +15,7 @@ export interface SlotLayout extends Rect {
   // Solo entidades: clase de objeto, giro en grados y factor de escala aplicado al casillero
   kind?: ObjectKind;
   rotation?: Rotation;
+  tilt?: number; // desorden: grados extra sobre la rotación (el casillero ya los contempla)
   scale?: number;
 }
 type EntityLayout = SlotLayout;
@@ -47,6 +48,12 @@ export interface WallLayout {
   y2: number;
 }
 
+export interface OverflowLayout extends Rect {
+  areaId: string;
+  count: number;
+  scale: number;
+}
+
 export interface LayoutResult {
   areas: AreaLayout[];
   entities: EntityLayout[];
@@ -55,4 +62,6 @@ export interface LayoutResult {
   circulation?: CirculationLayout[];
   openings?: OpeningLayout[];
   walls?: WallLayout[];
+  // Entidades que no entraron legibles en su área: se muestran agrupadas como "+N"
+  overflows?: OverflowLayout[];
 }

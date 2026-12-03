@@ -6,7 +6,12 @@ import { INK, OBJECT, mix, type StatusTone } from "../visual/theme";
 // frente hacia +x. Se dibuja siempre en su caja (0, 0, width, height); el renderer lo gira.
 // Cada forma es una función pura de (tamaño, estado): no conoce escenarios ni rubros.
 
-type Shape = (g: Graphics, w: number, h: number, tone: StatusTone | null) => void;
+type Shape = (
+  g: Graphics,
+  w: number,
+  h: number,
+  tone: StatusTone | null,
+) => void;
 
 const edge = (color: number) => mix(color, INK.shadow, 0.45);
 
@@ -26,7 +31,11 @@ function slab(
 
 // Luz de estado de la máquina: verde normal, amarilla dañada, roja rota
 const ledColor = (tone: StatusTone | null) =>
-  tone === "critical" ? OBJECT.ledCritical : tone === "warning" ? OBJECT.hazard : OBJECT.ledOk;
+  tone === "critical"
+    ? OBJECT.ledCritical
+    : tone === "warning"
+      ? OBJECT.hazard
+      : OBJECT.ledOk;
 
 const truck: Shape = (g, w, h) => {
   const cabW = w * 0.31;
@@ -123,7 +132,9 @@ const shelf: Shape = (g, w, h) => {
   g.moveTo(bay * 2, 0).lineTo(bay * 2, h);
   g.stroke({ color: OBJECT.shelfDivider, width: 2 });
   // Cajas apiladas en cada módulo (posiciones fijas: el dibujo es estable)
-  const boxes: ReadonlyArray<readonly [number, number, number, number, number]> = [
+  const boxes: ReadonlyArray<
+    readonly [number, number, number, number, number]
+  > = [
     [3, 3, 11, 8, OBJECT.kraft],
     [15, 12, 7, 9, OBJECT.kraftDark],
     [bay + 4, 4, 9, 14, OBJECT.kraft],

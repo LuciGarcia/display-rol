@@ -7,15 +7,18 @@ import type { Rect } from "./types";
 export interface PackItem {
   width: number;
   height: number;
+  fixed?: boolean; // nunca se oculta (personas)
 }
 
-export interface Placed extends Rect {
+interface Placed extends Rect {
   scale: number;
 }
 
 const GAP = 8;
 const SHRINK = 0.93;
 const MIN_SCALE = 0.05;
+const MIN_LEGIBLE = 0.5; // por debajo, los objetos se agrupan en "+N"
+const CHIP = { width: 44, height: 22 };
 
 function tryPack(
   items: readonly PackItem[],
@@ -44,21 +47,53 @@ function tryPack(
   return placed;
 }
 
+export interface PackResult {
+  // Alineado con `items`: null = no entró y quedó agrupado en el "+N"
+  placed: (Placed | null)[];
+  overflow: (Placed & { count: number }) | null;
+}
+
 export function packItems(
   items: readonly PackItem[],
   region: Rect,
-): Placed[] {
-  if (items.length === 0) return [];
-  for (let scale = 1; scale > MIN_SCALE; scale *= SHRINK) {
+): PackResult {
+  const all = (placed: Placed[]): PackResult => ({ placed, overflow: null });
+  if (items.length === 0) return all([]);
+
+  // 1. Todo entra, a tamaño real o reducido hasta el mínimo legible
+  for (let scale = 1; scale >= MIN_LEGIBLE - 1e-9; scale *= SHRINK) {
     const placed = tryPack(items, region, scale);
-    if (placed) return placed;
+    if (placed) return all(placed);
+  }
+
+  // 2. No entra legible: se ocultan los últimos casilleros no fijos, reemplazados por un "+N"
+  const hideable = items.map((_, i) => i).filter((i) => !items[i]!.fixed);
+  for (let hidden = 1; hidden <= hideable.length; hidden++) {
+    const dropped = new Set(hideable.slice(-hidden));
+    const kept = items.filter((_, i) => !dropped.has(i));
+    const placed = tryPack([...kept, CHIP], region, MIN_LEGIBLE);
+    if (!placed) continue;
+    const chip = placed.pop()!;
+    const queue = [...placed];
+    return {
+      placed: items.map((_, i) => (dropped.has(i) ? null : queue.shift()!)),
+      overflow: { ...chip, count: hidden },
+    };
+  }
+
+  // 3. Ni lo fijo entra legible: se reduce todo hasta que quepa
+  for (let scale = MIN_LEGIBLE * SHRINK; scale > MIN_SCALE; scale *= SHRINK) {
+    const placed = tryPack(items, region, scale);
+    if (placed) return all(placed);
   }
   // Región degenerada (sin espacio útil): todo en el origen, sin salirse del área
-  return items.map(() => ({
-    x: region.x,
-    y: region.y,
-    width: 1,
-    height: 1,
-    scale: MIN_SCALE,
-  }));
+  return all(
+    items.map(() => ({
+      x: region.x,
+      y: region.y,
+      width: 1,
+      height: 1,
+      scale: MIN_SCALE,
+    })),
+  );
 }
